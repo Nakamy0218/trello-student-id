@@ -6,45 +6,17 @@
 </head>
 <body>
 <script>
-  // ▼▼▼ ここにGASのウェブアプリURL（末尾が /exec）を貼り付けてください ▼▼▼
-  const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzzMr2lXq-wUGh2e1i8hTqy5XY9jlwMs88ug9DXjd5LAIgveDJuz6EG6eZLT-TWuQXcMg/exec';
-  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-
   window.TrelloPowerUp.initialize({
-    'card-buttons': function(t, options) {
-      return [{
+    'card-back-section': function(t, options) {
+      return {
+        title: '学生ID連携',
         icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
-        text: '学生IDを記入',
-        callback: function(t) {
-          t.alert({
-            message: 'スプレッドシートから学生IDを検索中...',
-            duration: 5
-          });
-
-          return t.card('id', 'name').then(function(card) {
-            return fetch(GAS_WEB_APP_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ cardId: card.id, cardName: card.name })
-            })
-            .then(function(res) { return res.json(); })
-            .then(function(result) {
-              t.alert({
-                message: result.message,
-                duration: 4,
-                display: result.success ? 'info' : 'error'
-              });
-            })
-            .catch(function(err) {
-              t.alert({
-                message: '通信エラーが発生しました: ' + err.message,
-                duration: 5,
-                display: 'error'
-              });
-            });
-          });
+        content: {
+          type: 'iframe',
+          url: t.signUrl('./section.html'),
+          height: 55
         }
-      }];
+      };
     }
   });
 </script>
