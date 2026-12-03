@@ -9,6 +9,11 @@
       padding: 4px 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
@@ -20,19 +25,34 @@
       font-weight: 600;
       cursor: pointer;
       color: #ffffff;
+      transition: background-color 0.15s ease;
     }
+
+    /* 1段目：学生IDを記入する（今のままの青） */
     #btn { background-color: #0c66e4; }
     #btn:hover { background-color: #0055cc; }
     #btn:disabled { background-color: #9fadbc; cursor: not-allowed; }
 
-    .remind-btn { background-color: #1f845a; }
-    .remind-btn:hover { background-color: #166c48; }
+    /* 2段目左：説明会リマインド（落ち着いた見やすい緑） */
+    #briefingBtn { background-color: #216e4e; }
+    #briefingBtn:hover { background-color: #164b35; }
+
+    /* 2段目右：面接リマインド（落ち着いた見やすい赤） */
+    #interviewBtn { background-color: #ae2e24; }
+    #interviewBtn:hover { background-color: #872017; }
   </style>
 </head>
 <body>
-  <button id="btn">学生IDを記入する</button>
-  <button id="briefingBtn" class="remind-btn">説明会リマインド</button>
-  <button id="interviewBtn" class="remind-btn">面接リマインド</button>
+  <!-- 1段目 -->
+  <div class="row">
+    <button id="btn">学生IDを記入する</button>
+  </div>
+
+  <!-- 2段目 -->
+  <div class="row">
+    <button id="briefingBtn">説明会リマインド</button>
+    <button id="interviewBtn">面接リマインド</button>
+  </div>
 
 <script>
   // ▼▼▼ 今お使いのGASのウェブアプリURL（末尾が /exec）を貼り付けてください ▼▼▼
@@ -76,7 +96,7 @@
   });
 
   // 2. 説明会リマインド（ポップアップを開く）
-  document.getElementById('briefingBtn').addEventListener('click', function(e) {
+  document.getElementById('briefingBtn').addEventListener('click', function() {
     t.popup({
       title: '説明会リマインド作成',
       url: './comment.html',
@@ -86,7 +106,7 @@
   });
 
   // 3. 面接リマインド（ポップアップを開く）
-  document.getElementById('interviewBtn').addEventListener('click', function(e) {
+  document.getElementById('interviewBtn').addEventListener('click', function() {
     t.popup({
       title: '面接リマインド作成',
       url: './comment.html',
