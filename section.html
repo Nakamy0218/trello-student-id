@@ -28,18 +28,73 @@
       transition: background-color 0.15s ease;
     }
 
-    /* 1段目：学生IDを記入する（今のままの青） */
+    /* 1段目：学生IDを記入する（青） */
     #btn { background-color: #0c66e4; }
     #btn:hover { background-color: #0055cc; }
     #btn:disabled { background-color: #9fadbc; cursor: not-allowed; }
 
-    /* 2段目左：説明会リマインド（落ち着いた見やすい緑） */
+    /* 2段目左：説明会リマインド（緑） */
     #briefingBtn { background-color: #216e4e; }
     #briefingBtn:hover { background-color: #164b35; }
 
-    /* 2段目右：面接リマインド（落ち着いた見やすい赤） */
+    /* 2段目右：面接リマインド（赤） */
     #interviewBtn { background-color: #ae2e24; }
     #interviewBtn:hover { background-color: #872017; }
+
+    /* 展開されるコメント入力エリア */
+    #editorBox {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+      padding: 10px;
+      background-color: #f7f8f9;
+      border: 1px solid #dfe1e6;
+      border-radius: 6px;
+    }
+    .editor-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #44546f;
+    }
+    textarea {
+      width: 100%;
+      height: 280px;
+      padding: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      border: 2px solid #dfe1e6;
+      border-radius: 4px;
+      box-sizing: border-box;
+      resize: vertical;
+      font-family: inherit;
+      background-color: #ffffff;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #0c66e4;
+    }
+    .editor-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    #cancelBtn {
+      background-color: #626f86;
+    }
+    #cancelBtn:hover {
+      background-color: #44546f;
+    }
+    #submitBtn {
+      background-color: #0c66e4;
+    }
+    #submitBtn:hover {
+      background-color: #0055cc;
+    }
+    #submitBtn:disabled {
+      background-color: #9fadbc;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -54,6 +109,16 @@
     <button id="interviewBtn">面接リマインド</button>
   </div>
 
+  <!-- ボタンを押すとここに展開される入力枠 -->
+  <div id="editorBox">
+    <div id="editorTitle" class="editor-title">リマインド作成</div>
+    <textarea id="commentArea"></textarea>
+    <div class="editor-actions">
+      <button id="cancelBtn" type="button">閉じる</button>
+      <button id="submitBtn" type="button">コメントを投稿</button>
+    </div>
+  </div>
+
 <script>
   // ▼▼▼ 今お使いのGASのウェブアプリURL（末尾が /exec）を貼り付けてください ▼▼▼
   const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzzMr2lXq-wUGh2e1i8hTqy5XY9jlwMs88ug9DXjd5LAIgveDJuz6EG6eZLT-TWuQXcMg/exec';
@@ -61,6 +126,75 @@
 
   const t = window.TrelloPowerUp.iframe();
   const btn = document.getElementById('btn');
+  const editorBox = document.getElementById('editorBox');
+  const editorTitle = document.getElementById('editorTitle');
+  const commentArea = document.getElementById('commentArea');
+  const submitBtn = document.getElementById('submitBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+
+  // 枠の高さを自動調整する関数
+  function resizeFrame() {
+    setTimeout(function() {
+      t.sizeTo(document.body).catch(function() {});
+    }, 50);
+  }
+
+  // カード名「学生名 / 企業名 (プロセスID)」から学生名と企業名を抽出
+  function parseCardTitle(title) {
+    const withoutId = title.replace(/\s*\([^)]+\)\s*$/, '').trim();
+    const parts = withoutId.split('/');
+    if (parts.length >= 2) {
+      return {
+        studentName: parts[0].trim(),
+        companyName: parts.slice(1).join('/').trim()
+      };
+    }
+    return {
+      studentName: '<学生名を入力>',
+      companyName: '<企業名を入力>'
+    };
+  }
+
+  // 定型文をセットして入力欄を開く関数
+  function openEditor(type) {
+    t.card('name').then(function(card) {
+      const parsed = parseCardTitle(card.name);
+      if (type === 'briefing') {
+        editorTitle.textContent = '【説明会リマインド】内容を編集して投稿';
+        commentArea.value = `【配信依頼】説明会リマインド設定
+
+━━━ 設定項目 ━━━
+■企業名：${parsed.companyName}
+■学生名：${parsed.studentName}
+■面接日時：<YYYY/MM/DD HH:mm>
+
+━━━ LINE配信内容 ━━━
+
+
+※システムの都合上「説明会」と記載しておりますが、選考を含む場合がございます。実施内容は各企業ごとに詳細をご確認ください。
+
+※万が一参加が難しくなってしまった場合は、必ず事前にご連絡をくださいませ。
+※こちらは自動送信となっております。ご不明点はアドバイザーまでお願いいたします。`;
+      } else {
+        editorTitle.textContent = '【面接リマインド】内容を編集して投稿';
+        commentArea.value = `【配信依頼】面接リマインド設定
+
+━━━ 設定項目 ━━━
+■企業名：${parsed.companyName}
+■学生名：${parsed.studentName}
+■面接日時：<YYYY/MM/DD HH:mm>
+
+━━━ LINE配信内容 ━━━
+
+
+※万が一参加が難しくなってしまった場合は、必ず事前にご連絡をくださいませ。
+※こちらは自動送信となっております。ご不明点はアドバイザーまでお願いいたします。`;
+      }
+
+      editorBox.style.display = 'flex';
+      resizeFrame();
+    });
+  }
 
   // 1. 学生IDを記入する
   btn.addEventListener('click', function() {
@@ -95,25 +229,63 @@
     });
   });
 
-// 2. 説明会リマインド（ポップアップを開く）
-  document.getElementById('briefingBtn').addEventListener('click', function(e) {
-    t.popup({
-      title: '説明会リマインド作成',
-      url: t.signUrl('./comment.html'),
-      args: { type: 'briefing' },
-      height: 400,
-      mouseEvent: e
-    });
+  // 2. 説明会リマインド
+  document.getElementById('briefingBtn').addEventListener('click', function() {
+    openEditor('briefing');
   });
 
-  // 3. 面接リマインド（ポップアップを開く）
-  document.getElementById('interviewBtn').addEventListener('click', function(e) {
-    t.popup({
-      title: '面接リマインド作成',
-      url: t.signUrl('./comment.html'),
-      args: { type: 'interview' },
-      height: 400,
-      mouseEvent: e
+  // 3. 面接リマインド
+  document.getElementById('interviewBtn').addEventListener('click', function() {
+    openEditor('interview');
+  });
+
+  // 閉じるボタン
+  cancelBtn.addEventListener('click', function() {
+    editorBox.style.display = 'none';
+    resizeFrame();
+  });
+
+  // コメントを投稿ボタン
+  submitBtn.addEventListener('click', function() {
+    const text = commentArea.value.trim();
+    if (!text) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = '投稿中...';
+
+    t.card('id').then(function(card) {
+      return fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'addComment',
+          cardId: card.id,
+          commentText: text
+        })
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(result) {
+        t.alert({
+          message: result.message,
+          duration: 4,
+          display: result.success ? 'info' : 'error'
+        });
+        if (result.success) {
+          editorBox.style.display = 'none';
+          resizeFrame();
+        }
+      })
+      .catch(function(err) {
+        t.alert({
+          message: '通信エラーが発生しました: ' + err.message,
+          duration: 5,
+          display: 'error'
+        });
+      })
+      .finally(function() {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'コメントを投稿';
+      });
     });
   });
 </script>
