@@ -148,9 +148,13 @@
     }, 50);
   }
 
-  // カード名「学生名 / 企業名 (プロセスID)」から学生名と企業名を抽出
+// カード名「【注釈】学生名 / 企業名 (プロセスID)」から学生名と企業名を抽出
   function parseCardTitle(title) {
-    const withoutId = title.replace(/\s*\([^)]+\)\s*$/, '').trim();
+    // 1. 先頭の「【〇〇】」とその直後のスペースを削除
+    const withoutPrefix = title.replace(/^【[^】]*】[\s ]*/, '').trim();
+    // 2. 末尾の「(プロセスID)」を削除
+    const withoutId = withoutPrefix.replace(/\s*\([^)]+\)\s*$/, '').trim();
+    // 3. 「/」で分割して学生名と企業名を取得
     const parts = withoutId.split('/');
     if (parts.length >= 2) {
       return {
