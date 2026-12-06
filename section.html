@@ -27,23 +27,62 @@
       color: #ffffff;
       transition: background-color 0.15s ease;
     }
+    button:disabled {
+      background-color: #9fadbc !important;
+      color: #ffffff !important;
+      cursor: not-allowed;
+    }
 
     /* 1段目：学生IDを記入する（青） */
     #btn { background-color: #0c66e4; }
     #btn:hover { background-color: #0055cc; }
-    #btn:disabled { background-color: #9fadbc; cursor: not-allowed; }
 
     /* 2段目左：説明会リマインド（緑） */
-    #briefingBtn { background-color: #228b22; }
+    #briefingBtn { background-color: #216e4e; }
     #briefingBtn:hover { background-color: #164b35; }
 
     /* 2段目右：面接リマインド（赤） */
     #interviewBtn { background-color: #ae2e24; }
     #interviewBtn:hover { background-color: #872017; }
 
-    /* 3段目：配信停止（黄） */
-    #stopBtn { background-color: #ceac00; color: #ffffff; }
-　　#stopBtn:hover { background-color: #ba9b00; }
+    /* 3段目：配信停止（ゴールド） */
+    #stopBtn { background-color: #ffd700; color: #172b4d; }
+    #stopBtn:hover { background-color: #e9c000; }
+
+    /* 4段目：企業へ返信下書き（パープル） */
+    #draftMenuBtn { background-color: #6e5dc6; }
+    #draftMenuBtn:hover { background-color: #5e4db2; }
+
+    /* メール下書きメニューパネル */
+    #draftMenuBox {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+      padding: 10px;
+      background-color: #f3f0ff;
+      border: 1px solid #dfd8fd;
+      border-radius: 6px;
+    }
+    .draft-option-btn {
+      background-color: #ffffff;
+      color: #172b4d;
+      border: 1px solid #c3b8f7;
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 600;
+    }
+    .draft-option-btn:hover {
+      background-color: #e9e2ff;
+    }
+    .draft-close-btn {
+      background-color: #626f86;
+      align-self: flex-end;
+      margin-top: 2px;
+    }
+    .draft-close-btn:hover {
+      background-color: #44546f;
+    }
 
     /* 展開されるコメント入力エリア */
     #editorBox {
@@ -83,22 +122,10 @@
       justify-content: flex-end;
       gap: 8px;
     }
-    #cancelBtn {
-      background-color: #626f86;
-    }
-    #cancelBtn:hover {
-      background-color: #44546f;
-    }
-    #submitBtn {
-      background-color: #0c66e4;
-    }
-    #submitBtn:hover {
-      background-color: #0055cc;
-    }
-    #submitBtn:disabled {
-      background-color: #9fadbc;
-      cursor: not-allowed;
-    }
+    #cancelBtn { background-color: #626f86; }
+    #cancelBtn:hover { background-color: #44546f; }
+    #submitBtn { background-color: #0c66e4; }
+    #submitBtn:hover { background-color: #0055cc; }
   </style>
 </head>
 <body>
@@ -118,7 +145,21 @@
     <button id="stopBtn">配信停止</button>
   </div>
 
-  <!-- ボタンを押すとここに展開される入力枠 -->
+  <!-- 4段目 -->
+  <div class="row">
+    <button id="draftMenuBtn">✉ 企業へ返信下書き（AI）</button>
+  </div>
+
+  <!-- メール下書きの選択肢エリア -->
+  <div id="draftMenuBox">
+    <div class="editor-title">作成する返信パターンを選択してください：</div>
+    <button type="button" class="draft-option-btn" data-type="propose">① 候補日程の提示（学生の希望日程を返信）</button>
+    <button type="button" class="draft-option-btn" data-type="confirm">② 日程確定の返信（候補日時で確定連絡）</button>
+    <button type="button" class="draft-option-btn" data-type="cancel">③ 日程変更（キャンセル）依頼の返信</button>
+    <button type="button" id="draftCloseBtn" class="draft-close-btn">閉じる</button>
+  </div>
+
+  <!-- リマインド用のコメント入力枠 -->
   <div id="editorBox">
     <div id="editorTitle" class="editor-title">リマインド作成</div>
     <textarea id="commentArea"></textarea>
@@ -140,21 +181,20 @@
   const commentArea = document.getElementById('commentArea');
   const submitBtn = document.getElementById('submitBtn');
   const cancelBtn = document.getElementById('cancelBtn');
+  const draftMenuBtn = document.getElementById('draftMenuBtn');
+  const draftMenuBox = document.getElementById('draftMenuBox');
+  const draftCloseBtn = document.getElementById('draftCloseBtn');
 
-  // 枠の高さを自動調整する関数
   function resizeFrame() {
     setTimeout(function() {
       t.sizeTo(document.body).catch(function() {});
     }, 50);
   }
 
-// カード名「【注釈】学生名 / 企業名 (プロセスID)」から学生名と企業名を抽出
+  // カード名「【注釈】学生名 / 企業名 (プロセスID)」から学生名と企業名を抽出
   function parseCardTitle(title) {
-    // 1. 先頭の「【〇〇】」とその直後のスペースを削除
     const withoutPrefix = title.replace(/^【[^】]*】[\s ]*/, '').trim();
-    // 2. 末尾の「(プロセスID)」を削除
     const withoutId = withoutPrefix.replace(/\s*\([^)]+\)\s*$/, '').trim();
-    // 3. 「/」で分割して学生名と企業名を取得
     const parts = withoutId.split('/');
     if (parts.length >= 2) {
       return {
@@ -168,8 +208,8 @@
     };
   }
 
-  // 定型文をセットして入力欄を開く関数
   function openEditor(type) {
+    draftMenuBox.style.display = 'none';
     t.card('name').then(function(card) {
       const parsed = parseCardTitle(card.name);
       if (type === 'briefing') {
@@ -248,28 +288,78 @@
     });
   });
 
-  // 2. 説明会リマインド
-  document.getElementById('briefingBtn').addEventListener('click', function() {
-    openEditor('briefing');
+  // 2〜3段目ボタン
+  document.getElementById('briefingBtn').addEventListener('click', function() { openEditor('briefing'); });
+  document.getElementById('interviewBtn').addEventListener('click', function() { openEditor('interview'); });
+  document.getElementById('stopBtn').addEventListener('click', function() { openEditor('stop'); });
+
+  // 4段目：メール下書きメニュー開閉
+  draftMenuBtn.addEventListener('click', function() {
+    editorBox.style.display = 'none';
+    draftMenuBox.style.display = (draftMenuBox.style.display === 'flex') ? 'none' : 'flex';
+    resizeFrame();
   });
 
-  // 3. 面接リマインド
-  document.getElementById('interviewBtn').addEventListener('click', function() {
-    openEditor('interview');
+  draftCloseBtn.addEventListener('click', function() {
+    draftMenuBox.style.display = 'none';
+    resizeFrame();
   });
 
-  // 4. 配信停止
-  document.getElementById('stopBtn').addEventListener('click', function() {
-    openEditor('stop');
+  // メール下書きパターン選択時の実行処理
+  document.querySelectorAll('.draft-option-btn').forEach(function(optionBtn) {
+    optionBtn.addEventListener('click', function() {
+      const draftType = optionBtn.getAttribute('data-type');
+      const allOptions = document.querySelectorAll('.draft-option-btn');
+      const originalText = optionBtn.textContent;
+
+      allOptions.forEach(b => b.disabled = true);
+      optionBtn.textContent = 'AIがメールとコメントを解析して下書き作成中...';
+
+      t.card('id', 'name').then(function(card) {
+        return fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'createEmailDraft',
+            cardId: card.id,
+            cardName: card.name,
+            draftType: draftType
+          })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(result) {
+          t.alert({
+            message: result.message,
+            duration: 6,
+            display: result.success ? 'info' : 'error'
+          });
+          if (result.success) {
+            draftMenuBox.style.display = 'none';
+            resizeFrame();
+          }
+        })
+        .catch(function(err) {
+          t.alert({
+            message: '通信エラーが発生しました: ' + err.message,
+            duration: 5,
+            display: 'error'
+          });
+        })
+        .finally(function() {
+          allOptions.forEach(b => b.disabled = false);
+          optionBtn.textContent = originalText;
+        });
+      });
+    });
   });
 
-  // 閉じるボタン
+  // リマインド閉じるボタン
   cancelBtn.addEventListener('click', function() {
     editorBox.style.display = 'none';
     resizeFrame();
   });
 
-  // コメントを投稿ボタン
+  // リマインドコメントを投稿ボタン
   submitBtn.addEventListener('click', function() {
     const text = commentArea.value.trim();
     if (!text) return;
