@@ -150,8 +150,20 @@
     <button id="draftMenuBtn">✉ 企業へ返信下書き（AI）</button>
   </div>
 
-  <!-- メール下書きの選択肢エリア -->
+<!-- メール下書きの選択肢エリア -->
   <div id="draftMenuBox">
+    
+    <!-- ▼ ここに移動！（draftMenuBox の内側に入れる） ▼ -->
+    <div style="margin-bottom: 10px;">
+      <label for="draftSenderSelect" style="font-size: 12px; font-weight: bold; color: #44546f; display: block; margin-bottom: 4px;">
+        下書き作成先のGmail（担当者）：
+      </label>
+      <select id="draftSenderSelect" style="width: 100%; padding: 6px 8px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 13px; background-color: #fff;">
+        <option value="https://script.google.com/macros/s/AKfycbzzMr2lXq-wUGh2e1i8hTqy5XY9jlwMs88ug9DXjd5LAIgveDJuz6EG6eZLT-TWuQXcMg/exec">中村美里</option>
+        <option value="https://script.google.com/macros/s/AKfycbzy-xLZK99C-smFF-AAmGS4GWGbKrA0h0RZSBTI7TfeU2CzLr2VScQiCprbyspif_dA/exec">松岡永利子</option>
+      </select>
+    </div>
+
     <div class="editor-title">作成する返信パターンを選択してください：</div>
     <button type="button" class="draft-option-btn" data-type="propose">① 候補日程の提示（学生の希望日程を返信）</button>
     <button type="button" class="draft-option-btn" data-type="confirm">② 日程確定の返信（候補日時で確定連絡）</button>
