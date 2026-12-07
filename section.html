@@ -150,15 +150,13 @@
     <button id="draftMenuBtn">✉ 企業へ返信下書き（AI）</button>
   </div>
 
-<!-- メール下書きの選択肢エリア -->
+  <!-- メール下書きの選択肢エリア -->
   <div id="draftMenuBox">
-    
-    <!-- ▼ ここに移動！（draftMenuBox の内側に入れる） ▼ -->
-    <div style="margin-bottom: 10px;">
+    <div style="margin-bottom: 6px;">
       <label for="draftSenderSelect" style="font-size: 12px; font-weight: bold; color: #44546f; display: block; margin-bottom: 4px;">
         下書き作成先のGmail（担当者）：
       </label>
-      <select id="draftSenderSelect" style="width: 100%; padding: 6px 8px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 13px; background-color: #fff;">
+      <select id="draftSenderSelect" style="width: 100%; padding: 6px 8px; border: 1px solid #c3b8f7; border-radius: 4px; font-size: 13px; background-color: #ffffff; color: #172b4d; font-weight: 600;">
         <option value="https://script.google.com/macros/s/AKfycbzzMr2lXq-wUGh2e1i8hTqy5XY9jlwMs88ug9DXjd5LAIgveDJuz6EG6eZLT-TWuQXcMg/exec">中村美里</option>
         <option value="https://script.google.com/macros/s/AKfycbzy-xLZK99C-smFF-AAmGS4GWGbKrA0h0RZSBTI7TfeU2CzLr2VScQiCprbyspif_dA/exec">松岡永利子</option>
       </select>
@@ -182,7 +180,7 @@
   </div>
 
 <script>
-  // ▼▼▼ 今お使いのGASのウェブアプリURL（末尾が /exec）を貼り付けてください ▼▼▼
+  // ▼▼▼ 【中村さんの最新デプロイURL】（学生ID記入・コメント投稿用）を入れてください ▼▼▼
   const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzzMr2lXq-wUGh2e1i8hTqy5XY9jlwMs88ug9DXjd5LAIgveDJuz6EG6eZLT-TWuQXcMg/exec';
   // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
 
@@ -196,6 +194,17 @@
   const draftMenuBtn = document.getElementById('draftMenuBtn');
   const draftMenuBox = document.getElementById('draftMenuBox');
   const draftCloseBtn = document.getElementById('draftCloseBtn');
+  const draftSenderSelect = document.getElementById('draftSenderSelect');
+
+  // 前回選択した担当者を自動復元・変更時に自動保存
+  const STORAGE_KEY_SENDER = 'trello_draft_sender_url';
+  const savedSenderUrl = localStorage.getItem(STORAGE_KEY_SENDER);
+  if (savedSenderUrl && Array.from(draftSenderSelect.options).some(opt => opt.value === savedSenderUrl)) {
+    draftSenderSelect.value = savedSenderUrl;
+  }
+  draftSenderSelect.addEventListener('change', function() {
+    localStorage.setItem(STORAGE_KEY_SENDER, draftSenderSelect.value);
+  });
 
   function resizeFrame() {
     setTimeout(function() {
@@ -267,7 +276,7 @@
     });
   }
 
-  // 1. 学生IDを記入する
+  // 1. 学生IDを記入する（メインGASを使用）
   btn.addEventListener('click', function() {
     btn.disabled = true;
     btn.textContent = '検索・記入中...';
@@ -317,10 +326,11 @@
     resizeFrame();
   });
 
-  // メール下書きパターン選択時の実行処理
+  // メール下書きパターン選択時の実行処理（プルダウンで選んだ担当者のGAS URLへ送信）
   document.querySelectorAll('.draft-option-btn').forEach(function(optionBtn) {
     optionBtn.addEventListener('click', function() {
       const draftType = optionBtn.getAttribute('data-type');
+      const targetGasUrl = draftSenderSelect.value;
       const allOptions = document.querySelectorAll('.draft-option-btn');
       const originalText = optionBtn.textContent;
 
@@ -328,7 +338,7 @@
       optionBtn.textContent = 'AIがメールとコメントを解析して下書き作成中...';
 
       t.card('id', 'name').then(function(card) {
-        return fetch(GAS_WEB_APP_URL, {
+        return fetch(targetGasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -371,7 +381,7 @@
     resizeFrame();
   });
 
-  // リマインドコメントを投稿ボタン
+  // リマインドコメントを投稿ボタン（メインGASを使用）
   submitBtn.addEventListener('click', function() {
     const text = commentArea.value.trim();
     if (!text) return;
