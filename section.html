@@ -193,6 +193,7 @@
 
   const t = window.TrelloPowerUp.iframe();
   const btn = document.getElementById('btn');
+  const memberBtn = document.getElementById('memberBtn');
   const editorBox = document.getElementById('editorBox');
   const editorTitle = document.getElementById('editorTitle');
   const commentArea = document.getElementById('commentArea');
@@ -316,6 +317,43 @@
     });
   });
 
+// 1-2. メンバーを追加する（メインGASを使用）
+  memberBtn.addEventListener('click', function() {
+    memberBtn.disabled = true;
+    memberBtn.textContent = 'メンバー検索・追加中...';
+
+    t.card('id', 'name').then(function(card) {
+      return fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'addMember',
+          cardId: card.id,
+          cardName: card.name
+        })
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(result) {
+        t.alert({
+          message: result.message,
+          duration: 4,
+          display: result.success ? 'info' : 'error'
+        });
+      })
+      .catch(function(err) {
+        t.alert({
+          message: '通信エラーが発生しました: ' + err.message,
+          duration: 5,
+          display: 'error'
+        });
+      })
+      .finally(function() {
+        memberBtn.disabled = false;
+        memberBtn.textContent = 'メンバーを追加';
+      });
+    });
+  });
+  
   // 2〜3段目ボタン
   document.getElementById('briefingBtn').addEventListener('click', function() { openEditor('briefing'); });
   document.getElementById('interviewBtn').addEventListener('click', function() { openEditor('interview'); });
