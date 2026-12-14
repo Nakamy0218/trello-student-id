@@ -53,6 +53,10 @@
     #stopBtn { background-color: #ffd700; color: #172b4d; }
     #stopBtn:hover { background-color: #e9c000; }
 
+    /* 3段目右：HRBCを開く（シアン） */
+    #hrbcBtn { background-color: #ea6bd5; }
+    #hrbcBtn:hover { background-color: #cc3fb6; }
+
     /* 4段目：企業へ返信下書き（パープル） */
     #draftMenuBtn { background-color: #6e5dc6; }
     #draftMenuBtn:hover { background-color: #5e4db2; }
@@ -148,6 +152,7 @@
   <!-- 3段目 -->
   <div class="row">
     <button id="stopBtn">配信停止</button>
+    <button id="hrbcBtn">HRBCを開く</button>
   </div>
 
   <!-- 4段目 -->
@@ -359,6 +364,26 @@
   document.getElementById('interviewBtn').addEventListener('click', function() { openEditor('interview'); });
   document.getElementById('stopBtn').addEventListener('click', function() { openEditor('stop'); });
 
+// 3段目右：HRBCの該当プロセスページを別タブで開く
+  document.getElementById('hrbcBtn').addEventListener('click', function() {
+    t.card('name').then(function(card) {
+      // カード名末尾の (プロセスID) を抽出
+      const match = card.name.match(/\((\d+)\)\s*$/);
+      if (!match) {
+        t.alert({
+          message: 'カード名末尾に (プロセスID) が見つかりません',
+          duration: 4,
+          display: 'error'
+        });
+        return;
+      }
+
+      const processId = match[1];
+      const hrbcUrl = `https://hrbc-jp.porterscloud.com/process/search/id/${processId}?menu_id=6`;
+      window.open(hrbcUrl, '_blank', 'noopener,noreferrer');
+    });
+  });
+  
   // 4段目：メール下書きメニュー開閉
   draftMenuBtn.addEventListener('click', function() {
     editorBox.style.display = 'none';
